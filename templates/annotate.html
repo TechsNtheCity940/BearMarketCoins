@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Annotate Images</title>
+    <style>
+      #canvas { border: 1px solid #ccc; max-width: 100%; }
+      .controls { margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Annotate Images</h1>
+    <p><a href="/">Back</a></p>
+    <div>
+      <label>Select image:
+        <select id="imageSelect"></select>
+      </label>
+      <button id="loadBtn">Load</button>
+    </div>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+      <label>Class: <input id="classInput" value="coin"></label>
+      <label>Year visible: <input id="yearVisible" type="checkbox"></label>
+      <button id="saveBox">Save Box</button>
+      <button id="saveAnn">Save Annotation</button>
+      <button id="exportBtn">Export YOLO dataset</button>
+    </div>
+    <script src="/static/annotate.js"></script>
+  </body>
+  </html>

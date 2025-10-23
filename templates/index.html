@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Coin Inventory</title>
+  </head>
+  <body>
+    <h1>Coin Inventory</h1>
+    {% if user %}
+      <p>Logged in as {{ user.username }} - <a href="/logout">Logout</a></p>
+      <form id="uploadForm" enctype="multipart/form-data">
+        <input type="file" accept="image/*" capture="environment" name="file" id="fileInput">
+        <button type="button" id="uploadBtn">Upload</button>
+      </form>
+      <h2>Your coins</h2>
+      <ul>
+        {% for c in coins %}
+          <li>{{ c.coin_type }} - {{ c.year }} {{ c.mint }} - ${{ '%.2f'|format(c.value or 0) }} {% if c.image_path %}- <a href="/uploads/{{ c.image_path }}">image</a>{% endif %}</li>
+        {% else %}
+          <li>No coins yet</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p><a href="/login">Login</a> or <a href="/register">Register</a> to start</p>
+    {% endif %}
+    <script src="/static/app.js"></script>
+  </body>
+</html>
