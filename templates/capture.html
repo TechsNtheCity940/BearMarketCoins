@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coin Capture</title>
+  <link rel="manifest" href="/static/pwa/manifest.json">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/static/pwa/sw.js');
+    }
+  </script>
+</head>
+<body>
+  <h1>Capture Coin Image</h1>
+  <video id="camera" autoplay playsinline width="320" height="240"></video>
+  <button id="snap">Capture</button>
+  <canvas id="preview" width="320" height="240" style="display:none;"></canvas>
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" id="fileInput" name="image" accept="image/*" style="display:none;">
+    <button type="submit">Upload</button>
+  </form>
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('preview');
+    const snap = document.getElementById('snap');
+    const fileInput = document.getElementById('fileInput');
+    const uploadForm = document.getElementById('uploadForm');
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { alert('Camera error: ' + err); });
+
+    snap.onclick = () => {
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        canvas.style.display = 'block';
+      }, 'image/jpeg');
+    };
+
+    uploadForm.onsubmit = e => {
+      e.preventDefault();
+      const formData = new FormData(uploadForm);
+      fetch('/predict', {
+        method: 'POST',
+        body: formData
+      }).then(r => r.json()).then(data => {
+        alert('Detections: ' + JSON.stringify(data.detections));
+      });
+    };
+  </script>
+</body>
+</html>
