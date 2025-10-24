@@ -1,31 +1,66 @@
 <!doctype html>
 <html>
-  <head>
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Annotate Images</title>
+    <title>Coin Annotation</title>
     <style>
-      #canvas { border: 1px solid #ccc; max-width: 100%; }
-      .controls { margin-top: 8px; }
+        #imageCanvas { border: 1px solid #ccc; }
+        .controls { margin: 1em 0; }
+        .box-list { margin-top: 1em; }
+        .box { margin: 0.5em 0; padding: 0.5em; border: 1px solid #eee; }
     </style>
-  </head>
-  <body>
-    <h1>Annotate Images</h1>
-    <p><a href="/">Back</a></p>
-    <div>
-      <label>Select image:
-        <select id="imageSelect"></select>
-      </label>
-      <button id="loadBtn">Load</button>
-    </div>
-    <canvas id="canvas"></canvas>
-    <div class="controls">
-      <label>Class: <input id="classInput" value="coin"></label>
-      <label>Year visible: <input id="yearVisible" type="checkbox"></label>
-      <button id="saveBox">Save Box</button>
-      <button id="saveAnn">Save Annotation</button>
-      <button id="exportBtn">Export YOLO dataset</button>
-    </div>
-    <script src="/static/annotate.js"></script>
-  </body>
-  </html>
+</head>
+<body>
+    <h1>Coin Annotation</h1>
+    {% if current_user.is_authenticated %}
+        <p>Annotator: {{ current_user.username }} - <a href="/logout">Logout</a></p>
+        
+        <div class="controls">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <input type="file" accept="image/*" name="file" id="fileInput">
+                <button type="button" id="uploadBtn">Upload New Image</button>
+            </form>
+            <button id="autoDetectBtn">Auto-detect Coins</button>
+            <button id="saveBtn">Save Annotations</button>
+            <button id="exportBtn">Export Dataset</button>
+        </div>
+
+        <div style="display: flex">
+            <div style="flex: 2">
+                <canvas id="imageCanvas"></canvas>
+            </div>
+            <div style="flex: 1; padding-left: 1em">
+                <h3>Annotations</h3>
+                <div id="boxList" class="box-list"></div>
+            </div>
+        </div>
+
+        <template id="boxTemplate">
+            <div class="box">
+                <div>
+                    <label>Type:
+                        <select class="coin-type">
+                            <option value="penny">Penny</option>
+                            <option value="nickel">Nickel</option>
+                            <option value="dime">Dime</option>
+                            <option value="quarter">Quarter</option>
+                            <option value="half">Half Dollar</option>
+                            <option value="dollar">Dollar</option>
+                        </select>
+                    </label>
+                </div>
+                <div>
+                    <label><input type="checkbox" class="year-visible"> Year Visible</label>
+                    <label><input type="checkbox" class="mint-visible"> Mint Mark Visible</label>
+                </div>
+                <button class="delete-box">Delete</button>
+            </div>
+        </template>
+
+        <script src="/static/annotate.js"></script>
+    {% else %}
+        <p><a href="/login">Login</a> to start annotating</p>
+    {% endif %}
+</body>
+</html>

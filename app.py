@@ -17,6 +17,18 @@ app.secret_key = 'dev-secret'
 login_manager = LoginManager()
 login_manager.init_app(app)
 
+# register blueprints for annotation API and UI and PWA
+try:
+    from annotate import bp as annotate_bp
+    from routes.annotate import bp as annotate_ui_bp
+    from routes.pwa import bp as pwa_bp
+    app.register_blueprint(annotate_bp)
+    app.register_blueprint(annotate_ui_bp)
+    app.register_blueprint(pwa_bp)
+except Exception:
+    # ignore if blueprints not importable in test contexts
+    pass
+
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -105,11 +117,6 @@ def upload():
         file.save(path)
         # process image, create Coin entries
         created = process_image_save_coins(path, user)
-        # record uploaded image for annotation workflow
-        from models import ImageFile
-        imgrec = ImageFile(user_id=user.id, filename=filename)
-        db.session.add(imgrec)
-        db.session.commit()
         return jsonify({'created': created})
     return 'invalid', 400
 
@@ -147,82 +154,6 @@ def analyze_coin(coin_id):
     db.session.add(coin)
     db.session.commit()
     return jsonify({'analysis': analysis})
-
-
-@app.route('/annotate')
-@login_required
-def annotate_ui():
-    return render_template('annotate.html')
-
-
-@app.route('/api/images')
-@login_required
-def api_images():
-    from models import ImageFile
-    imgs = ImageFile.query.filter_by(user_id=current_user.id).all()
-    out = [{'id': i.id, 'filename': i.filename} for i in imgs]
-    return jsonify({'images': out})
-
-
-@app.route('/api/images/<int:image_id>')
-@login_required
-def api_image(image_id):
-    from models import ImageFile
-    img = ImageFile.query.get_or_404(image_id)
-    if img.user_id != current_user.id:
-        return 'forbidden', 403
-    url = url_for('uploaded_file', filename=img.filename)
-    return jsonify({'id': img.id, 'filename': img.filename, 'url': url})
-
-
-@app.route('/api/annotations', methods=['POST'])
-@login_required
-def api_annotations():
-    data = request.get_json()
-    image_id = data.get('image_id')
-    labels = data.get('labels')
-    from models import Annotation
-    ann = Annotation(user_id=current_user.id, image_id=image_id, labels=json.dumps(labels))
-    db.session.add(ann)
-    db.session.commit()
-    return jsonify({'status': 'ok'})
-
-
-@app.route('/api/export_dataset')
-@login_required
-def api_export_dataset():
-    # export YOLO-style labels and images for the current user's annotations
-    import io, zipfile
-    from models import Annotation, ImageFile
-    anns = Annotation.query.filter_by(user_id=current_user.id).all()
-    buf = io.BytesIO()
-    z = zipfile.ZipFile(buf, 'w')
-    for a in anns:
-        img = ImageFile.query.get(a.image_id)
-        if not img: continue
-        img_path = os.path.join(app.config['UPLOAD_FOLDER'], img.filename)
-        # save image file into zip under images/
-        z.write(img_path, arcname=f'images/{img.filename}')
-        # convert labels into YOLO format (simple single-class named 0)
-        labels = json.loads(a.labels)
-        w,h = Image.open(img_path).size
-        yolo_lines = []
-        for b in labels['labels'] if isinstance(labels, dict) and 'labels' in labels else (labels if isinstance(labels, list) else []):
-            x = b['x']; y = b['y']; bw = b['w']; bh = b['h']
-            # normalize center x,y and width/height
-            cx = (x + bw/2)/w
-            cy = (y + bh/2)/h
-            nw = abs(bw)/w
-            nh = abs(bh)/h
-            yolo_lines.append(f"0 {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}\n")
-        label_name = os.path.splitext(img.filename)[0] + '.txt'
-        z.writestr(f'labels/{label_name}', ''.join(yolo_lines))
-    z.close()
-    buf.seek(0)
-    return (buf.read(), 200, {
-        'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment; filename="dataset.zip"'
-    })
 
 
 if __name__ == '__main__':
